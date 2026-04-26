@@ -22,7 +22,7 @@ import { getAnalytics } from "firebase/analytics";
 
 // Your web app's Firebase configuration
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
+const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDSoL7CtUvA1LaIbXa3azmPW2zR8CwPw_s",
   authDomain: "chipless-e94f9.firebaseapp.com",
   databaseURL: "https://chipless-e94f9-default-rtdb.firebaseio.com",
