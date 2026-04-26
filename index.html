@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0a2e18" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Chipless" />
+  <meta name="description" content="Real-time poker chip tracker. No chips? No problem." />
+  <title>Chipless — Poker Chip Tracker</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="apple-touch-icon" href="https://via.placeholder.com/180x180/0a2e18/c9a227?text=♠" />
+</head>
+<body>
+
+<!-- ── Toast container ─────────────────────────────────── -->
+<div id="toast-container"></div>
+
+<!-- ── Winner announcement ────────────────────────────── -->
+<div id="winner-toast">
+  <span id="winner-toast-name"></span>
+  <span id="winner-toast-amount"></span>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SCREEN 1 — LOBBY
+══════════════════════════════════════════════════════ -->
+<div id="screen-lobby" class="screen active">
+  <div class="lobby-hero">
+    <div class="lobby-suits">♠ ♥ ♣ ♦</div>
+    <div class="lobby-title">CHIPLESS</div>
+    <div class="lobby-sub">Poker Chip Tracker</div>
+  </div>
+
+  <div class="lobby-body">
+    <div class="input-group">
+      <label class="input-label" for="input-name">Your name</label>
+      <input class="text-input" id="input-name" type="text" placeholder="Enter your name..." maxlength="20" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" />
+    </div>
+
+    <button class="btn-primary" onclick="hostGame()">Create Room</button>
+
+    <div class="divider">or join a room</div>
+
+    <div class="join-row">
+      <input class="code-input" id="input-code" type="text" placeholder="Room code" maxlength="4"
+        autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"
+        oninput="this.value=this.value.toUpperCase()" />
+      <button class="btn-secondary" onclick="joinGame()">Join →</button>
+    </div>
+  </div>
+
+  <div class="lobby-footer">Share the room code with your friends · No signup needed</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SCREEN 2 — WAITING ROOM
+══════════════════════════════════════════════════════ -->
+<div id="screen-waiting" class="screen">
+  <div class="room-header">
+    <div class="room-code-block">
+      <div class="room-code-label">Room code</div>
+      <div class="room-code-value" id="display-code">—</div>
+    </div>
+    <div class="room-count-block">
+      <div class="room-count-label">Players</div>
+      <div class="room-count-val" id="waiting-player-count">1</div>
+    </div>
+  </div>
+
+  <div class="waiting-body">
+    <div class="section-label">In the room</div>
+    <div class="waiting-list" id="waiting-list"></div>
+
+    <!-- HOST only -->
+    <div id="host-controls" style="display:none;">
+      <div class="section-label">Game settings</div>
+      <div class="setup-row">
+        <div class="setup-field">
+          <label class="setup-label">Starting chips</label>
+          <input class="number-input" id="input-chips" type="number" value="1000" min="100" max="99999" step="100" />
+        </div>
+        <div class="setup-field">
+          <label class="setup-label">Big blind</label>
+          <input class="number-input" id="input-bb" type="number" value="20" min="2" max="1000" step="2" />
+        </div>
+      </div>
+      <button class="btn-primary" onclick="startGame()">Start Game</button>
+    </div>
+
+    <!-- GUEST only -->
+    <div id="guest-wait-msg" style="display:none;">
+      <span class="pulse-dot"></span>Waiting for host to start...
+    </div>
+
+    <button class="leave-btn" onclick="leaveRoom()">Leave room</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SCREEN 3 — GAME TABLE
+══════════════════════════════════════════════════════ -->
+<div id="screen-game" class="screen">
+  <div class="game-header">
+    <div class="game-title">♠ CHIPLESS</div>
+    <div class="game-hand" id="game-hand-num">Hand #1 · Blind 20</div>
+    <button class="leave-icon-btn" onclick="leaveRoom()" title="Leave">✕</button>
+  </div>
+
+  <div class="pot-section">
+    <div class="pot-label">Total Pot</div>
+    <div class="pot-amount" id="game-pot">0</div>
+    <div class="pot-chips" id="pot-chips"></div>
+  </div>
+
+  <div id="end-hand-bar" style="display:none;">
+    <span class="end-hand-label">Ready to end the hand?</span>
+    <button class="end-hand-btn" id="host-winner-btn" onclick="showWinnerModal()">Declare Winner</button>
+  </div>
+
+  <div id="players-grid"></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     WINNER MODAL
+══════════════════════════════════════════════════════ -->
+<div id="winner-modal">
+  <div class="modal-box">
+    <div class="modal-title">WHO WON THIS HAND?</div>
+    <div class="winner-options" id="winner-options"></div>
+    <button class="modal-close" onclick="closeWinnerModal()">Cancel</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     PWA INSTALL BANNER (shows on mobile)
+══════════════════════════════════════════════════════ -->
+<div id="install-banner">
+  <div class="install-text"><strong>Add Chipless to your home screen</strong> for the best experience</div>
+  <div class="install-btns">
+    <button class="install-yes" id="install-yes-btn">Add to Home Screen</button>
+    <button class="install-no" onclick="document.getElementById('install-banner').classList.remove('show')">Later</button>
+  </div>
+</div>
+
+<!-- ── Firebase SDK (ESM) ──────────────────────────────── -->
+<script src="/js/firebase-config.js"></script>
+<script type="module" src="/js/app.js"></script>
+
+<!-- ── PWA Service Worker ─────────────────────────────── -->
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(console.error);
+  }
+
+  // PWA Install prompt
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    // Show banner after 3s if user is on the lobby
+    setTimeout(() => {
+      document.getElementById('install-banner').classList.add('show');
+    }, 3000);
+  });
+
+  document.getElementById('install-yes-btn').addEventListener('click', async () => {
+    document.getElementById('install-banner').classList.remove('show');
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+    }
+  });
+</script>
+</body>
+</html>
